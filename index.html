@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Matchaness. ร้านของฉัน</title>
+<title>Matchaness. Demo</title>
 <meta name="claude:search" content="A small-shop back-office web app for a homemade iced matcha drink business. The owner records daily income and expenses with monthly summaries, keeps a menu catalogue with photos, prices and recipes, builds customer order summaries as copy-ready text with saved text shortcuts, and works out cost per cup and suggested selling prices from ingredient prices and quantities. Clean white and matcha-green interface with tabs, like a lightweight POS or bookkeeping app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
@@ -46,7 +46,7 @@ nav.tabs a.on{background:var(--bg);color:var(--g);opacity:1}
 main{max-width:1240px;margin:0 auto;padding:18px 16px 80px}
 </style>
 <header class="top">
-  <div class="topin"><div class="logo">matchaness.<small>by ss · หลังร้าน</small></div><span class="sp"></span><button class="gear" data-act="settings">ตั้งค่าร้าน</button></div>
+  <div class="topin"><div class="logo">matchaness.<small>demo · ร้านตัวอย่าง</small></div><span class="sp"></span><button class="gear" data-act="reset">รีเซ็ตข้อมูลเดโม</button><button class="gear" data-act="settings">ตั้งค่าร้าน</button></div>
   <nav class="tabs"><a href="#ledger" class="on">รายรับรายจ่าย</a><a href="#order">สรุปออเดอร์</a><a href="#menu">เมนู</a><a href="#cost">ต้นทุน &amp; ตั้งราคา</a></nav>
 </header>
 <div id="status"></div>
@@ -240,7 +240,7 @@ function status(m){$('#status').textContent=m||''}
 let onClose=null;
 function modal(title,html,mount){$('#mTitle').textContent=title;$('#mBody').oninput=null;$('#mBody').innerHTML=html;$('#ov').hidden=false;onClose=null;mount&&mount($('#mBody'));const f=$('#mBody').querySelector('input,select,textarea');f&&f.focus()}
 function closeModal(){$('#ov').hidden=true;$('#mBody').innerHTML='';onClose&&onClose();onClose=null}
-function ask(msg,yes){modal('ยืนยัน',`<p>${esc(msg)}</p><div class="foot"><span class="sp"></span><button class="btn ghost" data-act="close">ยกเลิก</button><button class="btn out" id="yes">ลบ</button></div>`,b=>{b.querySelector('#yes').onclick=()=>{closeModal();yes()}})}
+function ask(msg,yes,label){modal('ยืนยัน',`<p>${esc(msg)}</p><div class="foot"><span class="sp"></span><button class="btn ghost" data-act="close">ยกเลิก</button><button class="btn out" id="yes">${esc(label||'ลบ')}</button></div>`,b=>{b.querySelector('#yes').onclick=()=>{closeModal();yes()}})}
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('คัดลอกแล้ว')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();toast(ok?'คัดลอกแล้ว':'คัดลอกไม่ได้ ลองเลือกข้อความแล้วกดคัดลอกเอง')}}
 
 /* ---------- data ---------- */
@@ -462,7 +462,7 @@ function settingsForm(){const c=cfg(),ls=a=>esc((a||[]).join('\n'));modal('ต�
 
 /* ---------- actions ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,id=t.dataset.id;
- ({close:closeModal,settings:settingsForm,
+ ({close:closeModal,settings:settingsForm,reset:()=>ask('รีเซ็ตกลับเป็นข้อมูลตัวอย่างของร้านเดโม? ข้อมูลที่เพิ่มหรือแก้ในเดโมนี้จะหายทั้งหมด',resetDemo,'รีเซ็ต'),
   mprev:()=>{if(--L.m<0){L.m=11;L.y--}renderLedger()},mnext:()=>{if(++L.m>11){L.m=0;L.y++}renderLedger()},
   addled:()=>ledForm({type:t.dataset.t,date:today()}),editled:()=>{const r=S.led.find(x=>x.id===id);r&&ledForm(r)},
   addmenu:()=>menuForm(null),editmenu:()=>{const m=S.menus.find(x=>x.id===id);m&&menuForm(m)},
@@ -478,11 +478,44 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeModal(
 
 route();drawLines();
 
+/* ---------- demo data (browser storage, one fictional store) ---------- */
+const DEMO_KEY='matchaness-demo-v1';
+function demoSeed(){
+ const day=n=>ymd(new Date(Date.now()-n*864e5)),t=Date.now();
+ const ing=(name,price,size,unit,note)=>({name,price,size,unit,note:note||'',ts:t});
+ const led=(n,type,cat,desc,amount,note)=>({date:day(n),type,cat,desc,amount,note:note||'',ts:t-n*1000});
+ const rc=(...a)=>a.map(([ing,qty])=>({ing,qty}));
+ return{
+  ingredients:{i_matcha:ing('มัทฉะ (ตัวอย่าง)',650,100,'g','ซื้อจากร้านตัวอย่าง'),i_hoji:ing('โฮจิฉะ',400,100,'g'),i_milk:ing('นมสด',95,1000,'ml'),i_oat:ing('นมโอ๊ต',120,1000,'ml'),i_syrup:ing('น้ำเชื่อม',150,1000,'ml'),i_puree:ing('สตรอว์เบอร์รีเพียว',180,500,'g'),i_ice:ing('น้ำแข็ง',40,3000,'g'),i_cup:ing('แก้ว 14oz',280,100,'ใบ'),i_lid:ing('ฝาโดม',120,100,'ชิ้น'),i_straw:ing('หลอด',60,100,'อัน')},
+  menus:{
+   m_latte:{name:'Matcha Latte',desc:'มัทฉะเข้ม นมละมุน หวานน้อย',img:'',active:true,ts:t,variants:[{label:'นมสด',price:85,recipe:rc(['i_matcha',5],['i_milk',150],['i_syrup',15],['i_ice',120])},{label:'นมโอ๊ต',price:95,recipe:rc(['i_matcha',5],['i_oat',150],['i_syrup',15],['i_ice',120])}]},
+   m_straw:{name:'Strawberry Matcha',desc:'สตรอว์เบอร์รีเปรี้ยวหวาน ตัดกับมัทฉะ',img:'',active:true,ts:t,variants:[{label:'',price:95,recipe:rc(['i_matcha',5],['i_milk',120],['i_puree',40],['i_ice',100])}]},
+   m_hoji:{name:'Hojicha Latte',desc:'ชาคั่ว หอมถั่ว ไม่ขม',img:'',active:true,ts:t,variants:[{label:'นมสด',price:85,recipe:rc(['i_hoji',6],['i_milk',150],['i_syrup',15],['i_ice',120])}]}},
+  ledger:{
+   l1:led(8,'out','มัทฉะ','มัทฉะ 200 g',1300),l2:led(8,'out','นม / น้ำแร่ / น้ำแข็ง','นมสด 4 ขวด',380),l3:led(7,'out','บรรจุภัณฑ์','แก้ว ฝา หลอด อย่างละ 100',460),
+   l4:led(6,'in','ขายหน้าร้าน','ขายหน้าร้าน (ตลาดนัด)',1275,'15 แก้ว'),l5:led(5,'in','ขายเดลิเวอรี','คุณมะลิ · Matcha Latte × 3',255,'ส่งคอนโด A'),
+   l6:led(5,'in','ค่าส่ง (เก็บจากลูกค้า)','ค่าส่ง ออเดอร์คุณมะลิ',20,'เก็บจากลูกค้า'),l7:led(5,'out','ค่าส่ง / GP','ค่าส่ง ออเดอร์คุณมะลิ',20,'จ่ายต่อให้คนขับ'),
+   l8:led(3,'in','ขายหน้าร้าน','ขายหน้าร้าน (ตลาดนัด)',1610,'19 แก้ว'),l9:led(3,'out','อุปกรณ์','ที่ตีชา + ถ้วยชง',350),
+   l10:led(2,'in','ขายเดลิเวอรี','คุณต้น · Strawberry Matcha × 2, Hojicha Latte',275,'ส่งมหาวิทยาลัย'),l11:led(1,'out','นม / น้ำแร่ / น้ำแข็ง','น้ำแข็ง 3 ถุง',120),l12:led(0,'in','ขายหน้าร้าน','ขายหน้าร้าน',765,'9 แก้ว')},
+  snippets:{s1:{title:'ประกาศรอบสั่ง',text:'รอบสั่งสัปดาห์นี้เปิดแล้วค่ะ 🍵\nสั่งได้ถึงคืนวันพฤหัส รับวันศุกร์\nสั่งผ่านแชทได้เลยนะคะ',ts:t},s2:{title:'เลขบัญชี (ตัวอย่าง)',text:'ธนาคารตัวอย่าง 000-0-00000-0\nชื่อบัญชี ร้านเดโม มัทฉะ\nโอนแล้วส่งสลิปได้เลยค่ะ',ts:t}},
+  settings:{main:{shop:'Demo Matcha Shop',places:['หน้าร้าน','คอนโด A','มหาวิทยาลัย'],margin:40,round:5,pack:[{ing:'i_cup',qty:1},{ing:'i_lid',qty:1},{ing:'i_straw',qty:1}]}}
+ };
+}
+function demoDb(){
+ let data=null;try{data=JSON.parse(localStorage.getItem(DEMO_KEY))}catch(_){}
+ if(!data||typeof data!=='object')data=demoSeed();
+ const save=()=>{try{localStorage.setItem(DEMO_KEY,JSON.stringify(data))}catch(_){}};save();
+ const subs=[],meta={fromCache:false},col=c=>data[c]||(data[c]={}),fire=()=>subs.forEach(f=>f());
+ const listen=f=>{subs.push(f);setTimeout(f,0);return()=>{const i=subs.indexOf(f);i>=0&&subs.splice(i,1)}};
+ const doc=(c,id)=>{id=id||uid();return{set:async d=>{col(c)[id]=JSON.parse(JSON.stringify(d));save();fire()},delete:async()=>{delete col(c)[id];save();fire()},onSnapshot:cb=>listen(()=>{const d=col(c)[id];cb({exists:!!d,data:()=>d,metadata:meta})})}};
+ return{collection:c=>({doc:id=>doc(c,id),onSnapshot:cb=>listen(()=>cb({docs:Object.entries(col(c)).map(([id,d])=>({id,data:()=>d})),metadata:meta}))}),doc:p=>doc(...p.split('/'))};
+}
+function resetDemo(){try{localStorage.removeItem(DEMO_KEY)}catch(_){}location.reload()}
+
 /* ---------- connect ---------- */
 (async()=>{
- if(!window.claude||!claude.use){status('เปิดหน้านี้จากลิงก์ใน Claude เพื่อบันทึกข้อมูล');return}
+ db=demoDb();
  const timer=setTimeout(()=>status('กำลังเชื่อมต่อข้อมูล… ถ้านานผิดปกติ ข้อมูลที่เห็นอาจยังไม่อัปเดต'),10000);
- try{db=await claude.use('db')}catch(_){db=null}
  if(!db){clearTimeout(timer);status('เชื่อมต่อที่เก็บข้อมูลไม่ได้ (ต้องเข้าสู่ระบบ Claude) — ข้อมูลจะยังไม่ถูกบันทึก');return}
  const fail=e=>{clearTimeout(timer);status('โหลดข้อมูลไม่สำเร็จ ('+(e&&e.code||'error')+') ลองเปิดหน้าใหม่ภายหลัง')};
  const sub=(name,key)=>db.collection(name).onSnapshot(s=>{S[key]=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache){S.ready[key]=1;clearTimeout(timer);status('')}render()},fail);
